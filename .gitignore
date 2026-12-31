@@ -1,0 +1,11 @@
+#virtual environments
+myenv/
+#Python cache
+__pycache__/
+*.pyc 
+#Executables
+*.exe 
+#IDE
+.vscode/
+#Jupyter
+.ipynb_checkpoints/
