@@ -1,6 +1,6 @@
 from fastapi import FastAPI,Path,HTTPException,Query
 from pydantic import BaseModel,Field,computed_field
-from typing import Annotated,Literal
+from typing import Annotated,Literal,Optional
 import json 
 from fastapi.responses import JSONResponse
 app=FastAPI()
@@ -28,6 +28,14 @@ class Patient(BaseModel):
             return 'Normal'
         else:
             return 'Obese'
+
+class PatientUpdate(BaseModel):
+    name: Annotated[Optional[str], Field(default=None)]
+    city: Annotated[Optional[str], Field(default=None)]
+    age: Annotated[Optional[int], Field(default=None, gt=0)]
+    gender: Annotated[Optional[Literal['male', 'female']], Field(default=None)]
+    height: Annotated[Optional[float], Field(default=None, gt=0)]
+    weight: Annotated[Optional[float], Field(default=None, gt=0)]
 
 def load_data():
     with open('patients.json','r') as f:
@@ -81,4 +89,29 @@ def create_patient(patient:Patient):
     data[patient.id]=patient.model_dump(exclude=['id'])
     save_data(data)
     return JSONResponse(status_code=201,content={'message':'patient added'})
+
+@app.put('/edit/{patient_id}')
+def update_patient_data(patient_id:str,update_info:PatientUpdate):
+    data=load_data()
+    if patient_id not in data:
+        raise HTTPException(status_code=404,detail="Patient ID not found ")
+    update_info=update_info.model_dump(exclude_unset=True)
+    existing_info=data[patient_id]
+    for key,value in update_info.items():
+        existing_info[key]=value 
+    existing_info['id']=patient_id
+    patient_object=Patient(**existing_info)
+    patient_dict=patient_object.model_dump(exclude='id')
+    data[patient_id]=patient_dict
+    save_data(data)
+    return JSONResponse(status_code=200,content={'message':"patient data updated"})
+
+@app.delete('/delete/{patient_id}')
+def delete_patient(patient_id:str):
+    data=load_data()
+    if patient_id not in data:
+            raise HTTPException(status_code=404,detail="Patient ID not found ")
+    del data[patient_id]
+    save_data(data)
+    return JSONResponse(status_code=200,content={'message':"patient data deleted"})
 #to run the application and start the server use : uvicorn main:app --reload
